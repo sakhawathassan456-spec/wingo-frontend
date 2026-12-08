@@ -80,16 +80,16 @@ footer{text-align:center;color:#718299;font-size:10px;line-height:1.7;padding:20
 </style>
 </head><body>
 <main class="app">
-<header><div class="logo"><img src="logo.png" alt="Wingo Analyzer Logo"> WINGO <span>STUDY LAB</span></div><div class="live"><span style="width:8px;height:8px;border-radius:50%;background:#32ef91;display:inline-block"></span> LIVE • SYNCED • 100% MATCH</div></header>
+<header><div class="logo"><img src="images.jpeg" alt="Wingo Analyzer Logo"> WINGO <span>STUDY LAB</span></div><div class="live"><span style="width:8px;height:8px;border-radius:50%;background:#32ef91;display:inline-block"></span> LIVE • SYNCED • 100% MATCH</div></header>
 <section id="home">
-<div class="hero"><img src="logo.png" class="hero-logo" alt="Wingo Analyzer"><h1>Choose Your Study Tier</h1><p>Select your educational dashboard</p></div>
+<div class="hero"><img src="images.jpeg" class="hero-logo" alt="Wingo Analyzer"><h1>Choose Your Study Tier</h1><p>Select your educational dashboard</p></div>
 <div class="section">✧ BASIC ACCESS</div>
 <article class="tier" data-mode="basic"><div class="symbol">◎</div><div><h2>Basic <span class="tag">FREE</span></h2><p>Big / Small Prediction Only</p><span class="perc perc-basic">45-50% ACCURACY</span></div><button class="open">→</button></article>
 <div class="section" style="color:#ffca68">♛ ADVANCED STUDY</div>
 <article class="tier pro" data-mode="pro"><div class="symbol">♨</div><div><h2>Pro <span class="tag">STUDY</span></h2><p>Big / Small + Colour Prediction</p><span class="perc perc-pro">65-75% ACCURACY</span></div><button class="open">→</button></article>
 <article class="tier num" data-mode="number"><div class="symbol">#</div><div><h2>Number Short <span class="tag">STUDY</span></h2><p>Only Number Prediction</p><span class="perc perc-num">80-93% ACCURACY</span></div><button class="open">→</button></article>
 <footer>Wingo Study Lab · Educational Simulation</footer>
-  </section><section id="dashboard">
+</section><section id="dashboard">
 <div class="topline"><h2 id="screenTitle">Dashboard</h2><button class="back" id="back">← Back</button></div>
 <div class="tabs"><button class="tab" data-period="30">◷ 30 SECONDS</button><button class="tab active" data-period="60">◷ 1 MINUTE</button><button class="tab" data-period="180">◷ 3 MINUTES</button></div>
 <div class="card"><div class="cardhead"><span>◉ CURRENT PERIOD</span><span class="muted" id="apiStatus">API: Connecting...</span></div>
@@ -105,8 +105,7 @@ footer{text-align:center;color:#718299;font-size:10px;line-height:1.7;padding:20
 <footer>Educational simulation only. Real results from API.</footer>
 </section>
 </main>
-<nav class="bottom" id="bottom"><button data-nav="30"><span>◷</span>30 Seconds</button><button data-nav="60" class="active"><span>◷</span>1 Minute</button><button data-nav="180" class="active"><span>◷</span>3 Minutes</button></nav>
-<script>
+<nav class="bottom" id="bottom"><button data-nav="30"><span>◷</span>30 Seconds</button><button data-nav="60" class="active"><span>◷</span>1 Minute</button><button data-nav="180" class="active"><span>◷</span>3 Minutes</button></nav><script>
 "use strict";
 const API_BASE = "https://wingo-backend-mauve.vercel.app";
 const FRONTEND_URL = "https://wingo-frontend-nine.vercel.app";
@@ -153,4 +152,4 @@ PERIODS.forEach(p=>fetchReal(p));
 setInterval(()=>{ PERIODS.forEach(p=>fetchReal(p)); },1500);
 </script>
 </body>
-                                                                                                                                                                                                       </html>
+</html>
