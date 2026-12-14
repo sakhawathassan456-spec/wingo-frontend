@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -184,8 +184,45 @@ async function syncServerTime(){ try{ let r = await fetch(API_BASE + "/",{cache:
 syncServerTime(); setInterval(syncServerTime, 10000);
 function periodInfo(d){ const now = serverNow(); const secOfDay = now.getUTCHours()*3600 + now.getUTCMinutes()*60 + now.getUTCSeconds(); const ms = now.getUTCMilliseconds(); let remaining = d - (secOfDay % d) - 1; if(remaining < 0) remaining = 0; let pid = apiPeriod[d] || "Loading..."; let slot = Math.floor(secOfDay / d); return {id: pid, start: slot*d, remaining: remaining, msLeft: 1000-ms, slot: slot}; }
 function formatTimer(s){ if(s<0)s=0; return String(Math.floor(s/60)).padStart(2,"0")+"."+String(s%60).padStart(2,"0");}
-function classify(n){return{number:n,colour:(n%2===1)?"GREEN":"RED",violet:(n===0||n===5),size:n>=5?"BIG":"SMALL"};}
-function createSample(info,d){let pn=Math.floor(Math.random()*10); return{period:d,start:info.start,id:info.id,predNumber:pn,predSize:pn>=5?"BIG":"SMALL",predColour:(pn%2===1)?"GREEN":"RED",predViolet:(pn===0||pn===5)};}
+function classify(n){ n=Number(n); let colour=""; if([1,3,5,7,9].includes(n)) colour="GREEN"; if([2,4,6,8,0].includes(n)) colour="RED"; let size=[0,1,2,3,4].includes(n)?"SMALL":"BIG"; let violet=(n===0||n===5); return{number:n,colour:colour,violet:violet,size:size}; }
+function getStreakSize(hist){ if(!hist.length) return {size:"",count:0}; let s=hist[0].size; let c=0; for(let h of hist){ if(h.size===s) c++; else break; } return {size:s,count:c}; }
+function getStreakPredSize(hist){ if(!hist.length) return {size:"",count:0}; let s=hist[0].predSize; let c=0; for(let h of hist){ if(h.predSize===s) c++; else break; } return {size:s,count:c}; }
+function createSample(info,d){
+  let hist=histories[d]||[]; let exclude=[];
+  // RULE 1: Last 3 Me Koi Number 2 Baar - Teen Sath Ek Number Nahi
+  if(hist.length>=3){ let last3=[hist[0].number,hist[1].number,hist[2].number]; let counts={}; last3.forEach(n=>{counts[n]=(counts[n]||0)+1;}); for(let num in counts){ if(counts[num]>=2){ let n=Number(num); if(!exclude.includes(n)) exclude.push(n); } } }
+  // RULE 2: Prediction + Real Dono Me Same Number 2 Baar - Exclude
+  if(hist.length>=2){ let allNums=[]; hist.slice(0,2).forEach(h=>{ if(h.number!==undefined) allNums.push(h.number); if(h.predNumber!==undefined && h.predNumber!=="") allNums.push(Number(h.predNumber)); }); let c2={}; allNums.forEach(n=>{c2[n]=(c2[n]||0)+1;}); for(let num in c2){ if(c2[num]>=2){ let n=Number(num); if(!exclude.includes(n)) exclude.push(n); } } }
+  // RULE 3: Prediction LOSS 2 Baar Same Number Se - Teesri Baar Nahi
+  if(hist.length>=2){ let p1=hist[0].predNumber, p2=hist[1].predNumber; let loss1=hist[0].winNumber===false, loss2=hist[1].winNumber===false; if(p1!==undefined && p1!=="" && p1===p2 && loss1 && loss2){ let n=Number(p1); if(!exclude.includes(n)) exclude.push(n); } }
+  // RULE 4: Lagatar 7 Baar Wala - 7 Se Zyada BIG Nahi, 7 Se Zyada SMALL Nahi
+  let realStreak=getStreakSize(hist); let predStreak=getStreakPredSize(hist);
+  let forceSize=""; let forceReason="";
+  if(realStreak.count>=7){ forceSize = realStreak.size==="BIG" ? "SMALL" : "BIG"; forceReason="7 Baar Lagatar "+realStreak.size+" Aa Chuka - Ab "+forceSize+" Ayega - 7 Se Zyada Ek Sath Nahi Hota"; }
+  else if(predStreak.count>=7){ forceSize = predStreak.size==="BIG" ? "SMALL" : "BIG"; forceReason="Prediction Me 7 Baar Lagatar "+predStreak.size+" Diya - Ab "+forceSize+" Dena Hai"; }
+  // RULE 5: 4 Baar Streak - 78.5% Chance Continue - History + Prediction Analysis
+  else if(realStreak.count===4){
+    // 78.5% Chance Streak Continue Karega
+    if(Math.random()*100 < 78.5){ forceSize=realStreak.size; forceReason="History Me 4 Baar "+realStreak.size+" Aya - 5vi Baar Bhi "+realStreak.size+" Hi Ayega - 78.5% Chance"; }
+    else { forceSize = realStreak.size==="BIG" ? "SMALL" : "BIG"; forceReason="History Me 4 Baar "+realStreak.size+" Aya - 21.5% Break Chance"; }
+  }
+  else if(realStreak.count>=5 && realStreak.count<7){
+    // 5-6 Baar Ho Gaya To Bhi Continue Ka Chance Zyada Hai - 65%
+    if(Math.random()*100 < 65){ forceSize=realStreak.size; forceReason="History Me "+realStreak.count+" Baar "+realStreak.size+" - Streak Continue - 65%"; }
+    else { forceSize = realStreak.size==="BIG" ? "SMALL" : "BIG"; forceReason="Streak Break Hone Wala Hai"; }
+  }
+  // Number Choose Karo - Force Size Ke Hisab Se
+  let pool=[];
+  if(forceSize==="SMALL") pool=[0,1,2,3,4].filter(n=>!exclude.includes(n));
+  else if(forceSize==="BIG") pool=[5,6,7,8,9].filter(n=>!exclude.includes(n));
+  else pool=[0,1,2,3,4,5,6,7,8,9].filter(n=>!exclude.includes(n));
+  if(!pool.length){ if(forceSize==="SMALL") pool=[0,1,2,3,4]; else if(forceSize==="BIG") pool=[5,6,7,8,9]; else pool=[0,1,2,3,4,5,6,7,8,9]; }
+  let pn=pool[Math.floor(Math.random()*pool.length)];
+  let predColour=[1,3,5,7,9].includes(pn)?"GREEN":"RED";
+  let predSize=[0,1,2,3,4].includes(pn)?"SMALL":"BIG";
+  let predViolet=(pn===0||pn===5);
+  return{period:d,start:info.start,id:info.id,predNumber:pn,predSize:predSize,predColour:predColour,predViolet:predViolet,reason:forceReason};
+}
 function updateOne(d){const info=periodInfo(d); const old=pending[d]; if(!old){pending[d]=createSample(info,d); save();} else if(old.start!==info.start){pending[d]=createSample(info,d); save();} return info;}
 function openDashboard(s){ mode=s; if((s==="pro"||s==="number") && !isVipUnlocked(s)){ $("home").style.display="none"; $("dashboard").style.display="block"; $("bottom").classList.add("show"); $("screenTitle").textContent={basic:"Basic Dashboard",pro:"Pro Dashboard",number:"Number Short Dashboard"}[mode]; updateScreen(); setTimeout(()=>{ openVipModal(); },300); return; } $("home").style.display="none"; $("dashboard").style.display="block"; $("bottom").classList.add("show"); $("screenTitle").textContent={basic:"Basic Dashboard",pro:"Pro Dashboard",number:"Number Short Dashboard"}[mode]; updateScreen(); window.scrollTo(0,0);}
 function backHome(){$("dashboard").style.display="none"; $("home").style.display="block"; $("bottom").classList.remove("show");}
