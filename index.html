@@ -104,16 +104,7 @@ footer{text-align:center;color:#718299;font-size:10px;line-height:1.7;padding:20
 .hist-filters{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 .hist-filter{padding:7px 12px;border-radius:20px;border:1px solid #35475e;background:#101c2a;color:#bdcadd;font-size:11px;font-weight:800;cursor:pointer}
 .hist-filter.active{background:#32ef91;color:#000;border-color:#32ef91}
-.hist-row{display:flex;align-items:center;gap:10px;padding:10px;background:#101c2a;border:1px solid #29394d;border-radius:12px;margin:7px 0}
-.hist-num{width:42px;height:42px;min-width:42px;border-radius:50%;display:grid;place-items:center;font-size:18px;font-weight:900}
-.hist-num.green{background:#123427;color:#32ef91;border:1px solid #28784f}
-.hist-num.red{background:#351c25;color:#ff6576;border:1px solid #91404d}
-.hist-num.violet{background:#2b1b3a;color:#cf83ff;border:1px solid #794b9a}
-.hist-mid{flex:1;min-width:0}
-.hist-period{font-size:11px;color:#bdcadd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hist-pred{font-size:11px;color:#91a2b9;margin-top:3px}
 .refresh-btn{background:#32ef91;color:#000;border:none;padding:8px 14px;border-radius:20px;font-weight:900;font-size:11px;cursor:pointer}
-.refresh-btn:disabled{opacity:.6}
 </style>
 </head>
 <body>
@@ -137,7 +128,7 @@ footer{text-align:center;color:#718299;font-size:10px;line-height:1.7;padding:20
 <div class="timerbox"><div class="namebox"><div class="owner-name" id="ownerName">Mr ✅ Sakhawat Hassan</div><div class="name-underline"><div class="name-line" id="nameLine"></div></div></div>
 <div class="timerrow"><span class="timer" id="timer">--.--</span><span class="muted" id="predictionInline">BIG</span></div>
 <div class="track"><div class="bar" id="bar"></div></div><div class="lock" id="lock">🔒 FINAL 5 SECONDS</div></div>
-<div style="display:flex;gap:8px;margin-top:12px"><button class="refresh-btn" id="apiRefreshBtn" onclick="refreshAPI()">🔄 API REFRESH</button><button class="refresh-btn" style="background:#45c8ff" onclick="refreshAPI()">↻ Refresh History</button></div>
+<div style="display:flex;gap:8px;margin-top:12px"><button class="refresh-btn" id="apiRefreshBtn" onclick="refreshAPI()">🔄 API REFRESH</button></div>
 <div class="muted" id="refreshMsg" style="margin-top:6px"></div>
 </div>
 <div class="prediction" id="predictionCard"><div class="pred-label" id="predLabel">PREDICTION</div><div class="pred-value" id="predValue">BIG</div><div class="pred-sub" id="predSub">Prediction • Real Result From LIVE API</div><div id="vipLockArea" style="display:none"><div style="font-size:40px">🔒</div><div style="font-size:14px;font-weight:bold;margin:10px 0">PREDICTION LOCKED</div><div style="font-size:11px;color:#91a2b9">Unlock with VIP Key to see next prediction</div><button class="getvip-btn" onclick="openVipModal()">👑 Get VIP</button></div></div>
@@ -146,8 +137,6 @@ footer{text-align:center;color:#718299;font-size:10px;line-height:1.7;padding:20
 <button class="hist-filter active" id="fAll" onclick="setHistFilter('all')">All</button>
 <button class="hist-filter" id="fColour" onclick="setHistFilter('colour')">Colour 70%</button>
 <button class="hist-filter" id="fBigSmall" onclick="setHistFilter('bigsmall')">Big/Small 65%</button>
-<button class="hist-filter" id="fWin" onclick="setHistFilter('win')">✅ Win Only</button>
-<button class="hist-filter" id="fLoss" onclick="setHistFilter('loss')">❌ Loss Only</button>
 </div>
 <div class="rows" id="rows"><div class="empty">Waiting for REAL results...</div></div>
 <div class="pages"><button id="previous">← Previous</button><span class="muted" id="page">Page 1 / 1</span><button id="next">Next →</button></div></div>
@@ -247,26 +236,20 @@ function parseNumber(f){ let v = f.number ?? f.openNumber ?? f.result ?? f.drawN
 function parseIssue(f){ return f.issueNumber ?? f.issue ?? f.period ?? f.periodNumber ?? f.issueNo ?? f.periodNo ?? f.id; }
 async function fetchReal(forPeriod, forceRefresh){
   let d=forPeriod||active; let apiUrl=API_MAP[d]+"?ts="+Date.now();
-  // API REFRESH - Force Fresh - Cache Clear
-  if(forceRefresh){ lastFetchAt[d]=0; }
   try{
     let br = await fetch(API_BASE + "/api/history?period=" + d + "&ts=" + Date.now() + "&refresh=" + Math.random(), {cache:"no-store"});
     if(br.ok){ let bdata = await br.json(); let blist = parseList(bdata);
       if(blist.length){
         if(d===active) $("apiStatus").textContent="API: LIVE ✅ VIA YOUR BACKEND";
-        // API WALI HISTORY BILKUL SAHI - PURANI KO RE-SYNC KARO - DUPLICATE NAHI
         for(let i=blist.length-1;i>=0;i--){ let f=blist[i]; let num=parseNumber(f); let issue=parseIssue(f); if(num===undefined||isNaN(num)||!issue) continue; if(!histories[d].some(x=>x.id===String(issue))){ addRealResult(num, String(issue), d); } }
-        // SORT KARO - NEWEST PEHLE - API JISA ORDER
-        histories[d].sort((a,b)=> String(b.id).localeCompare(String(a.id)));
-        histories[d]=histories[d].slice(0,1000); save();
+        histories[d].sort((a,b)=> String(b.id).localeCompare(String(a.id))); histories[d]=histories[d].slice(0,1000); save();
         let lastRaw=parseIssue(blist[0]); let lastIssue=String(lastRaw).replace(/\D/g,"");
         if(lastIssue){ let next = (BigInt(lastIssue)+1n).toString().padStart(lastIssue.length,"0"); if(!apiPeriod[d] || BigInt(next) >= BigInt(apiPeriod[d].replace(/\D/g,"")||"0")){ apiPeriod[d]=next; apiLastIssue[d]=lastIssue; lastFetchAt[d]=Date.now(); save(); } }
-        if(d===active) renderHistory();
-        return true;
+        if(d===active) renderHistory(); return true;
       }
     }
   }catch(e){}
-  let attempts=[ {url:apiUrl, method:"POST", body:JSON.stringify({pageNo:1,pageSize:1000})}, {url:apiUrl, method:"GET", body:null}, {url:"https://corsproxy.io/?url="+encodeURIComponent(apiUrl), method:"POST", body:JSON.stringify({pageNo:1,pageSize:1000})} ];
+  let attempts=[ {url:apiUrl, method:"POST", body:JSON.stringify({pageNo:1,pageSize:1000})}, {url:apiUrl, method:"GET", body:null} ];
   for(let a of attempts){ try{ let opts={method:a.method, headers:{"Content-Type":"application/json"}}; if(a.body) opts.body=a.body; let res=await fetch(a.url, opts); let dateHeader=res.headers.get("date"); if(dateHeader){ serverOffset = new Date(dateHeader).getTime() - Date.now(); } let text=await res.text(); let data; try{ data=JSON.parse(text); }catch(e){ continue; } if(d===active) $("apiStatus").textContent="API: LIVE ✅ SYNCED"; let list=parseList(data); if(!list.length) continue; for(let i=list.length-1;i>=0;i--){ let f=list[i]; let num=parseNumber(f); let issue=parseIssue(f); if(num===undefined||isNaN(num)||!issue) continue; if(!histories[d].some(x=>x.id===String(issue))){ addRealResult(num, String(issue), d); } } histories[d].sort((a,b)=> String(b.id).localeCompare(String(a.id))); histories[d]=histories[d].slice(0,1000); save(); let lastRaw=parseIssue(list[0]); let lastIssue=String(lastRaw).replace(/\D/g,""); if(lastIssue){ let next = (BigInt(lastIssue)+1n).toString().padStart(lastIssue.length,"0"); if(!apiPeriod[d] || BigInt(next) >= BigInt(apiPeriod[d].replace(/\D/g,"")||"0")){ apiPeriod[d]=next; apiLastIssue[d]=lastIssue; lastFetchAt[d]=Date.now(); save(); } } if(d===active) renderHistory(); return true; }catch(e){ continue; } }
   if(d===active) $("apiStatus").textContent="API: Retrying..."; return false;
 }
@@ -274,30 +257,26 @@ async function refreshAPI(){
   let btn=$("apiRefreshBtn"); if(btn) btn.disabled=true;
   $("apiStatus").textContent="API: Refreshing... 🔄";
   $("refreshMsg").textContent="⏳ API Se Fresh History La Raha Hun - Bilkul Sahi Wali...";
-  // TEENON PERIOD FRESH KARO
   await fetchReal(30, true); await fetchReal(60, true); await fetchReal(180, true);
-  await syncServerTime();
-  updateScreen();
+  await syncServerTime(); updateScreen();
   $("refreshMsg").textContent="✅ API Refresh Ho Gaya - History Ab Bilkul API Wali Sahi Hai - "+new Date().toLocaleTimeString();
   if(btn) btn.disabled=false;
   setTimeout(()=>{ $("refreshMsg").textContent=""; },5000);
 }
-function setHistFilter(f){ histFilter=f; document.querySelectorAll(".hist-filter").forEach(b=>b.classList.remove("active")); if(f==="all") $("fAll").classList.add("active"); if(f==="colour") $("fColour").classList.add("active"); if(f==="bigsmall") $("fBigSmall").classList.add("active"); if(f==="win") $("fWin").classList.add("active"); if(f==="loss") $("fLoss").classList.add("active"); pages[active]=1; renderHistory(); }
+function setHistFilter(f){ histFilter=f; document.querySelectorAll(".hist-filter").forEach(b=>b.classList.remove("active")); if(f==="all") $("fAll").classList.add("active"); if(f==="colour") $("fColour").classList.add("active"); if(f==="bigsmall") $("fBigSmall").classList.add("active"); pages[active]=1; renderHistory(); }
 function renderHistory(){
-  let fullList = histories[active];
-  let list = fullList;
-  if(histFilter==="win"){ list = fullList.filter(r=>{ if(mode==="basic") return r.winBasic; if(mode==="pro") return r.winPro; if(mode==="number") return r.winNumber; return r.winBasic; }); }
-  if(histFilter==="loss"){ list = fullList.filter(r=>{ if(mode==="basic") return !r.winBasic; if(mode==="pro") return !r.winPro; if(mode==="number") return !r.winNumber; return !r.winBasic; }); }
+  const list=histories[active];
   const total=Math.max(1,Math.ceil(list.length/PAGE_SIZE)); pages[active]=Math.min(pages[active],total); const page=pages[active]; const items=list.slice((page-1)*PAGE_SIZE,(page-1)*PAGE_SIZE+PAGE_SIZE);
-  $("count").textContent=fullList.length+" / 1000"; $("page").textContent="Page "+page+" / "+total; $("previous").disabled=page<=1; $("next").disabled=page>=total;
-  if(!items.length){$("rows").innerHTML='<div class="empty">No Results In This Filter - Waiting for REAL results...</div>'; return;}
+  $("count").textContent=list.length+" / 1000"; $("page").textContent="Page "+page+" / "+total; $("previous").disabled=page<=1; $("next").disabled=page>=total;
+  if(!items.length){$("rows").innerHTML='<div class="empty">Waiting for REAL results... LIVE from API</div>'; return;}
   $("rows").innerHTML=items.map(r=>{
     let dc=r.violet?"violet":r.colour.toLowerCase(); let predText=""; let isWin=false; let realText="";
     if(mode==="basic"){ predText=`Predict: ${r.predSize}`; realText=`Real: ${r.size}`; isWin = (r.winBasic!==undefined ? r.winBasic : (r.size===r.predSize)); }
     if(mode==="pro"){ predText=`Predict: ${r.predColour}${r.predViolet?" + VIOLET":""} • ${r.predSize}`; realText=`Real: ${r.colour}${r.violet?" + VIOLET":""} • ${r.size}`; isWin = (r.winPro!==undefined ? r.winPro : r.win); }
     if(mode==="number"){ predText=`Predict: ${r.predNumber}`; realText=`Real: ${r.number}`; isWin = (r.winNumber!==undefined ? r.winNumber : (r.number===r.predNumber)); }
-    let colourBadge = `<span class="chip ${r.colour==="GREEN"?"green":"red"}">${r.colour}${r.violet?" + VIOLET":""}</span>`;
-    return `<div class="hist-row"><div class="hist-num ${dc}">${r.number}</div><div class="hist-mid"><div class="hist-period">${r.id}</div><div class="hist-pred">${predText} | ${realText}</div><div style="display:flex;gap:5px;margin-top:4px;flex-wrap:wrap">${colourBadge}</div></div><div class="chip ${isWin?"win":"loss"}">${isWin?"✓ Win":"✕ Loss"}</div></div>`;
+    if(histFilter==="colour"){ predText=`Predict: ${r.predColour}${r.predViolet?" + VIOLET":""}`; realText=`Real: ${r.colour}${r.violet?" + VIOLET":""}`; isWin = r.winColour; }
+    if(histFilter==="bigsmall"){ predText=`Predict: ${r.predSize}`; realText=`Real: ${r.size}`; isWin = r.winSize; }
+    return `<div class="entry"><div class="digit ${dc}">${r.number}</div><div class="details"><div class="entryid">${r.id}</div><div class="entrydata"><span class="chip ${r.size==="BIG"?"green":"red"}">${r.size}</span><span class="muted" style="font-size:11px">${predText} | ${realText}</span></div></div><div class="chip ${isWin?"win":"loss"}">${isWin?"✓ Win":"✕ Loss"}</div></div>`;
   }).join("");
 }
 $("previous").addEventListener("click",()=>{if(pages[active]>1){pages[active]--; renderHistory();}});
